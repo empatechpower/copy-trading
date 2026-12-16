@@ -66,6 +66,12 @@ describe("Axon mapping", () => {
     expect(mapAxonItem({ accountName: "x" }, "ratio", NOW)).toBeNull();
   });
 
+  it("never shows an unknown drawdown or an all-time return under the wrong period", () => {
+    expect(mapAxonItem({ ...item, maxDrawdown: null }, "ratio", NOW)).toBeNull();
+    expect(mapAxonItem({ ...item, returnQuarter: null }, "ratio", NOW)!.gains[90]).toBeCloseTo(50.3); // from history: 1.8036 / 1.2
+    expect(mapAxonItem({ ...item, returnQuarter: null, history: undefined }, "ratio", NOW)).toBeNull(); // account is older than 90 days
+  });
+
   it("estimates risk from drawdown", () => {
     expect(riskFromDrawdown(-3.9)).toBe(1);
     expect(riskFromDrawdown(-35.47)).toBe(8);

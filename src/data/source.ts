@@ -11,6 +11,8 @@ export interface TraderSource {
   listTraders(): Promise<Trader[]>;
   /** Problems from the last listTraders() call that didn't stop the page loading. */
   warnings?(): string[];
+  /** When the live part of the data was collected, if it comes from a saved file. */
+  collectedAt?(): string | undefined;
 }
 
 export const sampleSource: TraderSource = {

@@ -113,6 +113,9 @@ export function TraderSheet({ trader: t, period, onPeriod, onClose, onAffiliate 
         </div>
 
         <h4>How copying this trader works</h4>
+        {!p.copyTrading && (
+          <p className="body-text" style={{ color: "var(--amber)", marginBottom: 8 }}>{p.name} copy trading is not confirmed. These steps show how it would work if it were available.</p>
+        )}
         <p className="body-text">
           1. Tap the button below to open your own {p.name} account through our affiliate link and fund it.{" "}
           2. In {p.name}'s copy-trading section, find this trader, set your copy amount{t.minCopy != null ? ` (minimum $${t.minCopy})` : ""} and a stop-copy limit.{" "}

@@ -28,7 +28,22 @@ npm run build      # typecheck + production build into dist/
 | `src/lib/` | Pure logic: filtering and sorting, formatting, equity curves (real `curves` if supplied, otherwise a seeded illustrative walk). |
 | `src/components/` | UI sections. |
 
-## Axon Markets live data
+## Axon agent (real Axon figures)
+
+```sh
+npm run axon
+```
+
+Opens Axon's ratings page in Chrome, reads the trader data the page receives and saves it to `public/data/axon.json`. The site then shows those traders in place of the Axon samples. No file means sample data.
+
+- If Axon asks for a login, sign in yourself in the window that opens. The session stays in `~/.copy-trading/axon-profile`; the agent never sees the password.
+- **Using your own Chrome instead:** open the ratings page, open DevTools > Network, reload, scroll to the bottom, click the download icon ("Export HAR"), then run `npm run axon:import`. It reads the newest `.har` in Downloads. Delete the file afterwards.
+- A failed run leaves the previous file alone. The site warns when the file is over 2 days old.
+- `public/data/axon.json` is git-ignored, so neither `git push` nor `vercel --prod` publishes it. Get Axon's agreement before changing that.
+
+moomoo traders are dummy data.
+
+## Axon Markets live data (API token)
 
 The connector needs a token **from Axon Markets** (ask their partner / IB team for API access and permission to display the data).
 

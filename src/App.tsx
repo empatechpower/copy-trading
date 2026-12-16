@@ -17,6 +17,7 @@ export default function App({ source = sampleSource }: { source?: TraderSource }
   const [traders, setTraders] = useState<Trader[]>([]);
   const [loading, setLoading] = useState(true);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [collectedAt, setCollectedAt] = useState<string>();
   const [filters, setFilters] = useState<Filters>({ platform: "all", period: 90, risk: "all", sort: "gain", query: "" });
   const [compare, setCompare] = useState<string[]>([]);
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -29,7 +30,7 @@ export default function App({ source = sampleSource }: { source?: TraderSource }
     let alive = true;
     setLoading(true);
     source.listTraders()
-      .then((list) => { if (alive) { setTraders(list); setWarnings(source.warnings?.() ?? []); } })
+      .then((list) => { if (alive) { setTraders(list); setWarnings(source.warnings?.() ?? []); setCollectedAt(source.collectedAt?.()); } })
       .catch((e) => { if (alive) setWarnings([e instanceof Error ? e.message : String(e)]); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -46,7 +47,14 @@ export default function App({ source = sampleSource }: { source?: TraderSource }
     toastTimer.current = window.setTimeout(() => setToastMsg(null), 5200);
   }, []);
 
-  const signupOnly = filters.platform !== "all" && !PLATFORMS[filters.platform].copyTrading ? filters.platform : null;
+  const unconfirmed = filters.platform !== "all" && !PLATFORMS[filters.platform].copyTrading ? filters.platform : null;
+  // No leaderboard at all only when an unconfirmed platform has no (dummy) traders to show.
+  const signupOnly = unconfirmed && !traders.some((t) => t.platform === unconfirmed) ? unconfirmed : null;
+  const hasLive = traders.some((t) => !t.isSample);
+  const liveNames = [...new Set(traders.filter((t) => !t.isSample).map((t) => PLATFORMS[t.platform].name))].join(", ");
+  const asOf = collectedAt
+    ? ` collected ${new Date(collectedAt).toLocaleDateString("en-SG", { day: "numeric", month: "short", year: "numeric" })}`
+    : "";
   const visible = useMemo(() => filterTraders(traders, filters), [traders, filters]);
   const byId = useMemo(() => new Map(traders.map((t) => [t.id, t])), [traders]);
   const detail = detailId != null ? byId.get(detailId) ?? null : null;
@@ -78,14 +86,17 @@ export default function App({ source = sampleSource }: { source?: TraderSource }
   const resultCount = signupOnly
     ? `${PLATFORMS[signupOnly].name} — no copy-trading leaderboard shown. Filters below don't apply.`
     : visible.length
-      ? `Showing ${visible.length} ${source.isSample ? "sample " : ""}trader${visible.length === 1 ? "" : "s"} · sorted by ${SORT_LABELS[filters.sort].toLowerCase()} · ${periodLabel(filters.period)} gains`
+      ? `Showing ${visible.length} ${visible.every((t) => t.isSample) ? "sample " : ""}trader${visible.length === 1 ? "" : "s"} · sorted by ${SORT_LABELS[filters.sort].toLowerCase()} · ${periodLabel(filters.period)} gains${unconfirmed ? ` · dummy data, ${PLATFORMS[unconfirmed].name} copy trading is not confirmed` : ""}`
       : "";
 
   const copyCount = PLATFORM_IDS.filter((id) => PLATFORMS[id].copyTrading).length;
 
   return (
     <>
-      {source.isSample && (
+      {source.isSample && hasLive && (
+        <div className="demo-bar"><b>CLIENT DEMO — MIXED DATA.</b> {liveNames} traders show real figures{asOf}. Every other trader is an illustrative placeholder, not a real trader.</div>
+      )}
+      {source.isSample && !hasLive && (
         <div className="demo-bar"><b>CLIENT DEMO — SAMPLE DATA ONLY.</b> Trader names and figures below are illustrative placeholders, not live results or real traders.</div>
       )}
       <main className="wrap">
@@ -95,7 +106,7 @@ export default function App({ source = sampleSource }: { source?: TraderSource }
         <section className="section" id="leaderboard" aria-label="Trader leaderboard" ref={leaderboardRef}>
           <div className="section-head">
             <div><h2>Trader leaderboard</h2>
-              <p>Sample figures for demonstration. Sort by gain — or by lowest drawdown, if capital preservation matters more. Tap <b style={{ color: "var(--amber)" }}>＋ Compare</b> on up to {MAX_COMPARE} traders to see them side by side.</p>
+              <p>{hasLive ? `${liveNames} figures are real; all others are samples.` : "Sample figures for demonstration."} Sort by gain — or by lowest drawdown, if capital preservation matters more. Tap <b style={{ color: "var(--amber)" }}>＋ Compare</b> on up to {MAX_COMPARE} traders to see them side by side.</p>
             </div>
           </div>
           <FiltersBar filters={filters} set={set} listDisabled={!!signupOnly} />
@@ -107,7 +118,9 @@ export default function App({ source = sampleSource }: { source?: TraderSource }
             traders={visible} period={filters.period} compare={compare} signupOnlyPlatform={signupOnly} loading={loading}
             onView={(t) => setDetailId(t.id)} onToggleCompare={toggleCompare} onAffiliate={affiliate}
           />
-          <p className="sample-note">All trader names, gains, drawdowns, win rates and copier counts on this page are <b>sample / demo data</b> created to show the product concept. They are not live figures, not real traders, and not a promise of any return. A live version would pull verified data only with each platform's permission / API access.</p>
+          {hasLive ? (
+            <p className="sample-note">{liveNames} figures are <b>real account figures{asOf}</b> from its ratings page; risk scores for them are our own estimate from drawdown. Every other trader on this page is <b>sample / demo data</b>, not a real trader. Nothing here is a promise of any return.</p>
+          ) : <p className="sample-note">All trader names, gains, drawdowns, win rates and copier counts on this page are <b>sample / demo data</b> created to show the product concept. They are not live figures, not real traders, and not a promise of any return. A live version would pull verified data only with each platform's permission / API access.</p>}
           <ComparePanel
             ref={compareRef}
             traders={compare.map((id) => byId.get(id)).filter((t): t is Trader => !!t)}

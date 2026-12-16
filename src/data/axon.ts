@@ -136,10 +136,25 @@ export function mapAxonItem(item: AxonRatingItem, percentScale: "ratio" | "perce
   };
 
   const dd = pct(item.maxDrawdown);
-  const maxDrawdown = dd == null ? 0 : -Math.abs(dd); // the app stores drawdown as a negative percent
+  if (dd == null) return null; // unknown risk must not show as 0% drawdown
+  const maxDrawdown = -Math.abs(dd); // the app stores drawdown as a negative percent
   const allTime = pct(item.returnAllTime);
   const h = hash(key);
   const a = item.account;
+  const curves = curvesFromHistory(item.history?.entries, toPct, now);
+
+  // When Axon leaves out a period's return, take it from the history. The
+  // all-time return only stands in for accounts younger than the period;
+  // otherwise it would be a wrong figure under a "90D" label.
+  const age = a?.registrationDate ? now - Date.parse(a.registrationDate) : NaN;
+  const gainFor = (period: Period, v: MaybeWrapped) => {
+    const curve = curves[period];
+    return pct(v) ?? (curve ? curve[curve.length - 1] - 100 : age < period * DAY ? allTime : undefined);
+  };
+  const g30 = gainFor(30, item.returnMonth);
+  const g90 = gainFor(90, item.returnQuarter);
+  const g365 = gainFor(365, item.returnYear);
+  if (g30 == null || g90 == null || g365 == null) return null;
 
   return {
     id: `axon:${key}`,
@@ -147,11 +162,7 @@ export function mapAxonItem(item: AxonRatingItem, percentScale: "ratio" | "perce
     platform: "axon",
     style: item.additional?.summary?.trim() || "MT5 signal provider",
     markets: item.server?.name ?? "Forex & CFDs",
-    gains: {
-      30: pct(item.returnMonth) ?? 0,
-      90: pct(item.returnQuarter) ?? 0,
-      365: pct(item.returnYear) ?? allTime ?? 0,
-    },
+    gains: { 30: g30, 90: g90, 365: g365 },
     allTimeReturn: allTime,
     maxDrawdown,
     winRate: null,
@@ -171,7 +182,7 @@ export function mapAxonItem(item: AxonRatingItem, percentScale: "ratio" | "perce
       countryCode: a?.countryCode,
       totalProfit: num(item.totalProfit),
     },
-    curves: curvesFromHistory(item.history?.entries, toPct, now),
+    curves,
     hue: h % 360,
     seed: h % 100_000,
   };

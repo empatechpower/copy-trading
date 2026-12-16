@@ -37,10 +37,26 @@ const AXON_SAMPLES: Trader[] = [
   },
 ];
 
+/* Dummy moomoo traders, for layout only: moomoo copy trading is not confirmed. */
+const MOOMOO_SAMPLES: Trader[] = [
+  {
+    id: "sample:15", isSample: true, name: "BlueChipBuilder", platform: "moomoo", style: "Large-cap US stocks", markets: "US equities",
+    gains: { 30: 2.7, 90: 8.9, 365: 27.4 }, maxDrawdown: -9.8, winRate: 64, copiers: 3120, minCopy: 100, risk: 3, trades: 88, avgHold: "2 months", seed: 139, hue: 15,
+  },
+  {
+    id: "sample:16", isSample: true, name: "SGDividendDesk", platform: "moomoo", style: "REITs & bank dividends", markets: "SG equities",
+    gains: { 30: 1.4, 90: 4.8, 365: 15.6 }, maxDrawdown: -6.7, winRate: 69, copiers: 2465, minCopy: 100, risk: 2, trades: 41, avgHold: "5 months", seed: 149, hue: 340,
+  },
+  {
+    id: "sample:17", isSample: true, name: "TechSwingLab", platform: "moomoo", style: "Tech & semiconductor swings", markets: "US equities / ETFs",
+    gains: { 30: 7.9, 90: 21.3, 365: 58.2 }, maxDrawdown: -22.6, winRate: 55, copiers: 1890, minCopy: 100, risk: 6, trades: 236, avgHold: "9 days", seed: 151, hue: 285,
+  },
+];
+
 export const SAMPLE_TRADERS: Trader[] = ROWS.map(
   ([id, name, platform, style, markets, g30, g90, g365, maxDrawdown, winRate, copiers, minCopy, risk, trades, avgHold, seed, hue]) => ({
     id: `sample:${id}`, isSample: true, name, platform, style, markets,
     gains: { 30: g30, 90: g90, 365: g365 },
     maxDrawdown, winRate, copiers, minCopy, risk, trades, avgHold, seed, hue,
   }) as Trader,
-).concat(AXON_SAMPLES);
+).concat(AXON_SAMPLES, MOOMOO_SAMPLES);

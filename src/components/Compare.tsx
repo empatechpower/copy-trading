@@ -11,7 +11,7 @@ export const ComparePanel = forwardRef<HTMLDivElement, {
   return (
     <div ref={ref} className={"compare" + (traders.length ? " show" : "")} aria-live="polite">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 12 }}>
-        <div><h3>Side-by-side compare</h3><div className="sub">Sample figures · gain period follows the filter above.</div></div>
+        <div><h3>Side-by-side compare</h3><div className="sub">{traders.some((t) => !t.isSample) ? "" : "Sample figures · "}gain period follows the filter above.</div></div>
         <button className="cmp-clear" type="button" onClick={onClear}>Clear all</button>
       </div>
       <div className="cmp-grid">

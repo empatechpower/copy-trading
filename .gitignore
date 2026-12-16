@@ -7,3 +7,6 @@ coverage
 .env.local
 .env.*.local
 .vercel
+# Real Axon figures: kept off GitHub and Vercel until Axon agrees to publication
+public/data/axon.json*
+*.har
